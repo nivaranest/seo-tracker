@@ -308,7 +308,7 @@ details summary { cursor: pointer; font-weight: 500; }
           <h3>Google sign-in: Search Console + GA4 <span class="pill ok" style="margin-left:4px">Free</span></h3>
           <p class="small muted">Reads clicks, impressions, CTR, positions and GA4 visitors. Read-only. The sign-in ID is filled in and works only on https://nivaranest.github.io, signed in as the owner's Google account. Add your GA4 property ID, then press the button.</p>
           <label class="f" for="k-client">OAuth client ID<input type="text" id="k-client" autocomplete="off" value="570358788073-qsqnhnam6goldee50rrpm0bq6kn49n7e.apps.googleusercontent.com"></label>
-          <label class="f" for="k-site">Search Console property<input type="text" id="k-site" autocomplete="off" value="sc-domain:nivaranest.com"></label>
+          <label class="f" for="k-site">Search Console property<input type="text" id="k-site" autocomplete="off" value="https://nivaranest.com/"></label>
           <label class="f" for="k-ga4">GA4 property ID (numbers, not G-…)<input type="text" id="k-ga4" autocomplete="off" placeholder="123456789"></label>
           <div class="row"><button class="btn" type="button" id="run-google">Sign in and fetch last 28 days</button></div>
           <span class="small" id="msg-google"></span>
@@ -609,6 +609,7 @@ const KKEY = 'nivaranest-keys-v1';
 const KFIELDS = {client: 'k-client', site: 'k-site', ga4: 'k-ga4', psi: 'k-psi', psiUrl: 'k-psi-url', openai: 'k-openai', openaiM: 'k-openai-m', pplx: 'k-pplx', pplxM: 'k-pplx-m', gem: 'k-gem', gemM: 'k-gem-m'};
 let K = {};
 try { K = JSON.parse(localStorage.getItem(KKEY) || '{}'); } catch (e) {}
+if (K.site === 'sc-domain:nivaranest.com') delete K.site;
 for (const [k, id] of Object.entries(KFIELDS)) {
   const inp = document.getElementById(id); if (!inp) continue;
   if (K[k]) inp.value = K[k];
@@ -640,7 +641,7 @@ function loadGIS() {
 }
 $('#run-google').addEventListener('click', async () => {
   if (location.protocol === 'file:') return say('#msg-google', 'Google sign-in needs this page on a web address. Host it (see Setup), then try again.', true);
-  const client = kv('client'), site = kv('site') || 'sc-domain:nivaranest.com', ga4 = kv('ga4');
+  const client = kv('client'), site = kv('site') || 'https://nivaranest.com/', ga4 = kv('ga4');
   if (!client) return say('#msg-google', 'Add your OAuth client ID first.', true);
   try {
     await loadGIS();
