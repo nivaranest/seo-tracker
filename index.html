@@ -1,0 +1,839 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nivara Nest Search Tracker</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+/* Layout: left rail nav + scrolling report column; collapses to top tab strip on phones */
+:root {
+  --bg: #f6f7f4; --panel: #ffffff; --ink: #1d2420; --muted: #5d6a62; --line: #dfe4dd;
+  --accent: #3f6f5a; --accent-soft: #e3eee8;
+  --ok: #2f7d4f; --warn: #a86b12; --bad: #b3392f; --none: #7b857f;
+  --f-display: "Fraunces", Georgia, serif; --f-body: "Inter", system-ui, -apple-system, Segoe UI, sans-serif; --f-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --r: 10px; color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121614; --panel: #1a201d; --ink: #e7ece8; --muted: #9aa8a0; --line: #2c3530;
+  --accent: #8cc5a8; --accent-soft: #22322a; --ok: #6cc58f; --warn: #e0a647; --bad: #ef7d72; --none: #8d9891; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #121614; --panel: #1a201d; --ink: #e7ece8; --muted: #9aa8a0; --line: #2c3530;
+  --accent: #8cc5a8; --accent-soft: #22322a; --ok: #6cc58f; --warn: #e0a647; --bad: #ef7d72; --none: #8d9891; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--f-body); }
+a { color: var(--accent); }
+.wrap { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 100vh; }
+nav.rail { position: sticky; top: 0; height: 100vh; padding: 24px 16px; border-right: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; gap: 4px; }
+.brand { font-family: var(--f-display); font-size: 20px; font-weight: 600; margin: 0 8px 2px; }
+.brand-sub { font-size: 12px; color: var(--muted); margin: 0 8px 18px; }
+nav.rail a { text-decoration: none; color: var(--ink); padding: 8px 10px; border-radius: 8px; font-size: 14px; display: flex; justify-content: space-between; gap: 8px; }
+nav.rail a:hover, nav.rail a.on { background: var(--accent-soft); }
+nav.rail a .ct { font-family: var(--f-mono); font-size: 12px; color: var(--muted); }
+.rail-foot { margin-top: auto; display: grid; gap: 6px; font-size: 12px; color: var(--muted); }
+main { padding: 32px max(16px, 4vw) 64px; display: grid; gap: 40px; max-width: 1200px; }
+h1 { font-family: var(--f-display); font-weight: 400; font-size: clamp(28px, 4vw, 40px); line-height: 1.1; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--f-display); font-weight: 600; font-size: 22px; margin: 0; text-wrap: balance; }
+h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0; font-weight: 600; }
+p { margin: 0; max-width: 70ch; }
+.muted { color: var(--muted); } .small { font-size: 13px; }
+section { display: grid; gap: 16px; scroll-margin-top: 16px; }
+.head { display: grid; gap: 8px; }
+.meta-row { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: var(--muted); }
+.meta-row b { color: var(--ink); font-weight: 500; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.big { font-family: var(--f-display); font-size: 36px; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.big small { font-family: var(--f-body); font-size: 15px; color: var(--muted); }
+.bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; display: flex; }
+.bar i { display: block; height: 100%; }
+.tbl { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+th { font-size: 12px; color: var(--muted); font-weight: 600; white-space: nowrap; background: var(--panel); }
+td.num, th.num { text-align: right; } td.c, th.c { text-align: center; }
+tr.done .fx label { text-decoration: line-through; color: var(--muted); }
+.why { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
+.pill { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 500; border: 1px solid currentColor; white-space: nowrap; }
+.pill.ok { color: var(--ok); } .pill.warn { color: var(--warn); } .pill.bad { color: var(--bad); } .pill.none { color: var(--none); border-style: dashed; }
+.cell-btn { font: inherit; background: none; border: 0; padding: 2px; cursor: pointer; border-radius: 999px; }
+.cell-btn:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 13px; color: var(--muted); }
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+label.f { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+input[type=text], input[type=password], input[type=number], select { font: inherit; font-size: 14px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); min-width: 0; max-width: 100%; }
+input[type=number] { width: 110px; }
+.btn { font: inherit; font-size: 14px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: var(--panel); cursor: pointer; }
+.btn.ghost { background: transparent; color: var(--accent); }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.chart { position: relative; min-height: 170px; }
+.chart svg { display: block; width: 100%; height: auto; }
+.chart text { fill: var(--muted); font-size: 11px; font-family: var(--f-body); }
+.tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0,0,0,.12); border-radius: 8px; padding: 5px 8px; font-size: 12px; white-space: nowrap; }
+ol.steps { margin: 0; padding-left: 1.3em; display: grid; gap: 10px; max-width: 75ch; }
+.code { font-family: var(--f-mono); font-size: 12.5px; background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+.toast { font-size: 13px; color: var(--ok); }
+details summary { cursor: pointer; font-weight: 500; }
+.empty { padding: 18px; color: var(--muted); font-size: 14px; }
+.guess { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--warn); border: 1px dashed var(--warn); border-radius: 4px; padding: 0 5px; margin-left: 6px; vertical-align: 2px; }
+@media (max-width: 820px) {
+  .wrap { grid-template-columns: 1fr; }
+  nav.rail { position: sticky; top: 0; z-index: 5; height: auto; flex-direction: row; overflow-x: auto; padding: 8px max(16px, env(safe-area-inset-left)); border-right: 0; border-bottom: 1px solid var(--line); gap: 2px; }
+  .brand, .brand-sub, .rail-foot { display: none; }
+  nav.rail a { white-space: nowrap; }
+  main { padding-top: 20px; }
+}
+@media print { nav.rail { display: none; } .wrap { display: block; } .no-print { display: none !important; } }
+@media (prefers-reduced-motion: no-preference) { .bar i { transition: width .4s ease-out; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="rail" aria-label="Sections">
+    <div class="brand">Nivara Nest</div>
+    <div class="brand-sub">Search tracker · nivaranest.com</div>
+    <a href="#overview">Overview</a>
+    <a href="#rankings">Google rankings <span class="ct" id="n-rank"></span></a>
+    <a href="#ai">AI visibility <span class="ct" id="n-ai"></span></a>
+    <a href="#content">Content <span class="ct" id="n-content"></span></a>
+    <a href="#links">Backlinks <span class="ct" id="n-links"></span></a>
+    <a href="#fixes">Fix checklist <span class="ct" id="n-fix"></span></a>
+    <a href="#health">Site health <span class="ct" id="n-health"></span></a>
+    <a href="#speed">Speed</a>
+    <a href="#connect">Connections <span class="ct" id="n-conn"></span></a>
+    <a href="#setup">Setup</a>
+    <div class="rail-foot no-print">
+      <button class="btn ghost" id="export" type="button">Export progress</button>
+      <label class="btn ghost" for="import" style="text-align:center">Import progress</label>
+      <input type="file" id="import" accept=".json,application/json" hidden>
+      <span id="io-msg"></span>
+    </div>
+  </nav>
+
+  <main>
+    <section id="overview" class="head">
+      <h1>Search and AI visibility for Nivara Nest</h1>
+      <p id="takeaway"></p>
+      <div class="meta-row">
+        <span>Client <b>Nivara Nest</b> · organic muslin baby clothes, Hyderabad</span>
+        <span>Site check <b>29 Nov 2026</b></span>
+        <span>Progress saved <b>in this browser</b></span>
+      </div>
+      <div class="tiles" style="margin-top:12px">
+        <div class="card"><h3>Site health</h3><div class="big" id="t-health"></div><div class="bar" id="b-health"></div><span class="small muted" id="t-health-sub"></span></div>
+        <div class="card"><h3>Fixes done</h3><div class="big" id="t-fix"></div><div class="bar" id="b-fix"></div><span class="small muted" id="t-fix-sub"></span></div>
+        <div class="card"><h3>AI mention rate</h3><div class="big" id="t-ai"></div><span class="small muted" id="t-ai-sub"></span></div>
+        <div class="card"><h3>Google clicks</h3><div class="big" id="t-gsc"></div><span class="small muted" id="t-gsc-sub"></span></div>
+      </div>
+    </section>
+
+    <section id="rankings">
+      <div class="head">
+        <h2>Google rankings</h2>
+        <p class="muted">From your Search Console export. In Search Console open Performance, pick "Last 28 days", press Export, choose "Download CSV", unzip it and load <span class="code">Queries.csv</span> here. Load a new export each month, or connect Google sign-in under Connections to fetch it automatically.</p>
+      </div>
+      <div class="row no-print">
+        <label class="btn ghost" for="gsc-file">Load Queries.csv</label>
+        <input type="file" id="gsc-file" accept=".csv,text/csv" hidden>
+        <span class="small muted" id="gsc-msg"></span>
+      </div>
+      <div class="tiles" id="gsc-tiles"></div>
+      <div class="grid2">
+        <div class="card" style="padding:0">
+          <div style="padding:16px 16px 0"><h3>Striking distance (positions 8 to 20)</h3><p class="small muted">Searches where a small push can reach page one.</p></div>
+          <div class="tbl" style="border:0"><table><thead><tr><th>Search</th><th class="num">Position</th><th class="num">Impressions</th><th class="num">Clicks</th></tr></thead><tbody id="gsc-strike"></tbody></table></div>
+        </div>
+        <div class="card" style="padding:0">
+          <div style="padding:16px 16px 0"><h3>Top searches by clicks</h3><p class="small muted">What already brings people in.</p></div>
+          <div class="tbl" style="border:0"><table><thead><tr><th>Search</th><th class="num">Clicks</th><th class="num">CTR</th><th class="num">Position</th></tr></thead><tbody id="gsc-top"></tbody></table></div>
+        </div>
+      </div>
+      <div class="card" style="padding:0" id="ga4-card" hidden>
+        <div style="padding:16px 16px 0"><h3>GA4 visits by channel, last 28 days</h3></div>
+        <div class="tbl" style="border:0"><table><thead><tr><th>Channel</th><th class="num">Sessions</th><th class="num">Users</th><th class="num">Revenue</th></tr></thead><tbody id="ga4-rows"></tbody></table></div>
+      </div>
+    </section>
+
+    <section id="ai">
+      <div class="head">
+        <h2>AI search visibility</h2>
+        <p class="muted">Ask each question in each AI tool, in a private window so past chats don't sway it. Then click the cell to record the answer: it cycles Absent → Mentioned → Cited → Not tested. Each click is saved with today's date, so re-running every two weeks builds the trend.</p>
+      </div>
+      <div class="legend">
+        <span class="pill ok">Cited</span> links to nivaranest.com
+        <span class="pill warn">Mentioned</span> names you, no link
+        <span class="pill bad">Absent</span> not named
+        <span class="pill none">Not tested</span>
+      </div>
+      <div class="tbl"><table>
+        <thead><tr><th>Question <span class="guess" title="Picked by Claude, not from search data">Guess</span></th><th>Type</th><th class="c">ChatGPT</th><th class="c">Perplexity</th><th class="c">Gemini</th><th class="c">Google AI Overviews</th><th class="c">Copilot</th></tr></thead>
+        <tbody id="ai-rows"></tbody>
+      </table></div>
+      <div class="grid2">
+        <div class="card"><h3>Mention rate by engine</h3><div id="ai-engines"></div></div>
+        <div class="card"><h3>Mention rate over time</h3><div class="chart" id="ai-trend"></div></div>
+      </div>
+      <div class="grid2">
+        <div class="card" style="padding:0">
+          <div style="padding:16px 16px 0"><h3>AI crawler access</h3><p class="small muted">From robots.txt, checked 29 Nov 2026. Blocking these would keep you out of AI answers.</p></div>
+          <div class="tbl" style="border:0"><table><thead><tr><th>Crawler</th><th>Used by</th><th>Access</th></tr></thead><tbody id="ai-bots"></tbody></table></div>
+        </div>
+        <div class="card" style="padding:0">
+          <div style="padding:16px 16px 0"><h3>Places AI tools quote <span class="guess" title="Typical sources for Indian baby-product questions, picked by Claude; check which ones AI answers actually cite">Guess</span></h3><p class="small muted">Get Nivara Nest genuinely mentioned on these. Tick when you're there. Never post fake reviews or posts.</p></div>
+          <div class="tbl" style="border:0"><table><thead><tr><th>Done</th><th>Source</th><th>How to get on it</th></tr></thead><tbody id="ai-sources"></tbody></table></div>
+        </div>
+      </div>
+      <div class="card no-print">
+        <h3>Competitors named instead</h3>
+        <div class="row">
+          <label class="f" for="comp-in">Brand an AI tool named
+            <input type="text" id="comp-in" maxlength="60" placeholder="e.g. a brand you saw in ChatGPT">
+          </label>
+          <button class="btn" type="button" id="comp-add">Add</button>
+        </div>
+        <div id="comp-list" class="legend"></div>
+      </div>
+    </section>
+
+    <section id="content">
+      <div class="head">
+        <h2>Content engine</h2>
+        <p class="muted">Three jobs: write new pages for searches people already make, refresh pages that are slipping, and make key passages easy for AI tools to quote. The first two fill in from your Search Console data; load or fetch it in Google rankings.</p>
+      </div>
+      <div class="grid2">
+        <div class="card" style="padding:0">
+          <div style="padding:16px 16px 0"><h3>New page ideas from real searches</h3><p class="small muted">Searches with impressions where you rank below 10, grouped by what the searcher wants.</p></div>
+          <div class="tbl" style="border:0"><table><thead><tr><th>Search</th><th>Intent</th><th class="num">Impr.</th><th class="num">Pos.</th></tr></thead><tbody id="ct-new"></tbody></table></div>
+        </div>
+        <div class="card" style="padding:0">
+          <div style="padding:16px 16px 0"><h3>Slipping searches to refresh</h3><p class="small muted">Position dropped by 2 or more since your previous Search Console load.</p></div>
+          <div class="tbl" style="border:0"><table><thead><tr><th>Search</th><th class="num">Was</th><th class="num">Now</th><th class="num">Impr.</th></tr></thead><tbody id="ct-slip"></tbody></table></div>
+        </div>
+      </div>
+      <div class="card" style="padding:0">
+        <div style="padding:16px 16px 0"><h3>Content plan <span class="guess" title="Topics picked by Claude from the product range and common parent questions, not from search data">Guess</span></h3><p class="small muted">Starter briefs until Search Console data arrives. Tick when published.</p></div>
+        <div class="tbl" style="border:0"><table><thead><tr><th>Done</th><th>Page</th><th>Answers the question</th><th>Type</th></tr></thead><tbody id="ct-plan"></tbody></table></div>
+      </div>
+      <div class="card no-print">
+        <h3>Quotable passage checker</h3>
+        <p class="small muted">Paste a question and the paragraph that answers it. AI tools quote passages that answer in the first sentence, stand alone and include one concrete fact.</p>
+        <label class="f" for="q-question">Question<input type="text" id="q-question" placeholder="Is muslin safe for newborn skin?" style="width:100%"></label>
+        <label class="f" for="q-text">Answer paragraph<textarea id="q-text" rows="5" style="font:inherit;font-size:14px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%"></textarea></label>
+        <div id="q-results" class="legend"></div>
+        <div class="row"><button class="btn ghost" type="button" id="q-copy">Copy AI test question</button><span class="small muted" id="q-msg"></span></div>
+      </div>
+    </section>
+
+    <section id="links">
+      <div class="head">
+        <h2>Backlinks</h2>
+        <p class="muted">Other sites that link to nivaranest.com. Google and AI tools both treat these as votes of trust. Load a free export from one of these, then reload it monthly:</p>
+        <ul class="small muted" style="margin:0;padding-left:1.1em;display:grid;gap:4px">
+          <li><b>Google Search Console:</b> Links → Top linking sites → Export → CSV.</li>
+          <li><b>Ahrefs Webmaster Tools</b> (free once you verify the site): Site Explorer → Referring domains → Export.</li>
+          <li><b>Bing Webmaster Tools:</b> Backlinks → Referring domains → Download.</li>
+        </ul>
+      </div>
+      <div class="row no-print">
+        <label class="btn ghost" for="bl-file">Load backlinks CSV</label>
+        <input type="file" id="bl-file" accept=".csv,text/csv" hidden>
+        <span class="small muted" id="bl-msg"></span>
+      </div>
+      <div class="tiles" id="bl-tiles"></div>
+      <div class="tbl"><table>
+        <thead><tr><th>Linking site</th><th class="num">Links</th><th class="num">Authority</th></tr></thead>
+        <tbody id="bl-rows"></tbody>
+      </table></div>
+    </section>
+
+    <section id="fixes">
+      <div class="head">
+        <h2>Fix checklist</h2>
+        <p class="muted">Ordered by impact, then effort. Tick a fix once it is live on the site. Impact and effort are Claude's estimates.</p>
+      </div>
+      <div class="tbl"><table>
+        <thead><tr><th>Done</th><th>Fix</th><th>Area</th><th>Impact</th><th>Effort</th></tr></thead>
+        <tbody id="fix-rows"></tbody>
+      </table></div>
+    </section>
+
+    <section id="health">
+      <div class="head">
+        <h2>Site health checks</h2>
+        <p class="muted">Claude's read-only checks on 29 Nov 2026: homepage and a product page in a live browser, robots.txt, sitemap.xml and llms.txt.</p>
+      </div>
+      <div class="tbl"><table>
+        <thead><tr><th>Status</th><th>Check</th><th>Area</th><th>What we found</th><th>Source</th></tr></thead>
+        <tbody id="health-rows"></tbody>
+      </table></div>
+    </section>
+
+    <section id="speed">
+      <div class="head">
+        <h2>Speed (Core Web Vitals)</h2>
+        <p class="muted">Run <a href="https://pagespeed.web.dev/analysis?url=https%3A%2F%2Fnivaranest.com%2F" target="_blank" rel="noopener">PageSpeed Insights for the homepage</a>, choose Mobile, and type the three numbers below. Google's limits: LCP under 2.5 s, INP under 200 ms, CLS under 0.1.</p>
+      </div>
+      <div class="card no-print">
+        <div class="row">
+          <label class="f" for="cwv-lcp">LCP (seconds)<input type="number" id="cwv-lcp" step="0.1" min="0"></label>
+          <label class="f" for="cwv-inp">INP (ms)<input type="number" id="cwv-inp" step="1" min="0"></label>
+          <label class="f" for="cwv-cls">CLS<input type="number" id="cwv-cls" step="0.01" min="0"></label>
+          <label class="f" for="cwv-score">Performance score<input type="number" id="cwv-score" step="1" min="0" max="100"></label>
+          <button class="btn" type="button" id="cwv-save">Save</button>
+        </div>
+      </div>
+      <div class="tiles" id="cwv-tiles"></div>
+    </section>
+
+    <section id="connect">
+      <div class="head">
+        <h2>Connections</h2>
+        <p class="muted">Connect free Google services and, if you want, AI tools, so checks run from this page instead of by hand. Keys you type here stay in this browser only: they are never put in this file, never sent anywhere except the service they belong to, and left out of Export progress. Use a separate, restricted key for each service. Press Forget keys on a shared computer.</p>
+      </div>
+
+      <div class="card">
+        <h3>Tracking tags found on the live site</h3>
+        <div class="tbl" style="border:0"><table>
+          <thead><tr><th>Tag</th><th>ID found</th><th>What it's for</th></tr></thead>
+          <tbody id="tag-rows"></tbody>
+        </table></div>
+        <p class="small muted">These IDs are public: they're in your site's code for every visitor. They show tracking is installed, not that you can read its data. Reading the numbers needs a sign-in below.</p>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <h3>Google sign-in: Search Console + GA4 <span class="pill ok" style="margin-left:4px">Free</span></h3>
+          <p class="small muted">Reads clicks, impressions, CTR, positions and GA4 visitors. Read-only. Works only when this page is hosted on a website (not opened as a file), because Google sign-in needs a web address.</p>
+          <label class="f" for="k-client">OAuth client ID<input type="text" id="k-client" autocomplete="off" placeholder="1234-abc.apps.googleusercontent.com"></label>
+          <label class="f" for="k-site">Search Console property<input type="text" id="k-site" autocomplete="off" placeholder="sc-domain:nivaranest.com"></label>
+          <label class="f" for="k-ga4">GA4 property ID (numbers, not G-…)<input type="text" id="k-ga4" autocomplete="off" placeholder="123456789"></label>
+          <div class="row"><button class="btn" type="button" id="run-google">Sign in and fetch last 28 days</button></div>
+          <span class="small" id="msg-google"></span>
+        </div>
+
+        <div class="card">
+          <h3>PageSpeed Insights <span class="pill ok" style="margin-left:4px">Free</span></h3>
+          <p class="small muted">Runs Google's speed test on the homepage and a product page, mobile. Fills the Speed section. Needs a free API key: the shared no-key quota was already used up when Claude tried it on 29 Nov.</p>
+          <label class="f" for="k-psi">API key<input type="password" id="k-psi" autocomplete="off" placeholder="AIza…"></label>
+          <label class="f" for="k-psi-url">Product page to test<input type="text" id="k-psi-url" autocomplete="off" value="https://nivaranest.com/product/organic-cotton-onesie-i-love-u-dad"></label>
+          <div class="row"><button class="btn" type="button" id="run-psi">Run speed test</button></div>
+          <span class="small" id="msg-psi"></span>
+        </div>
+
+        <div class="card">
+          <h3>AI answer checks <span class="pill warn" style="margin-left:4px">Paid per use</span></h3>
+          <p class="small muted">Asks the 10 questions through each tool's API with web search on, and marks Mentioned or Cited automatically. API answers are close to, but not the same as, what shoppers see in the apps, so keep doing a manual round now and then. Each run is billed to your own account; a full round is roughly ₹5 to ₹40 depending on models (estimate). Gemini has a free tier.</p>
+          <label class="f" for="k-openai">OpenAI key (ChatGPT)<input type="password" id="k-openai" autocomplete="off" placeholder="sk-…"></label>
+          <label class="f" for="k-openai-m">OpenAI model<input type="text" id="k-openai-m" autocomplete="off" value="gpt-4.1-mini"></label>
+          <label class="f" for="k-pplx">Perplexity key<input type="password" id="k-pplx" autocomplete="off" placeholder="pplx-…"></label>
+          <label class="f" for="k-pplx-m">Perplexity model<input type="text" id="k-pplx-m" autocomplete="off" value="sonar"></label>
+          <label class="f" for="k-gem">Gemini key<input type="password" id="k-gem" autocomplete="off" placeholder="AIza…"></label>
+          <label class="f" for="k-gem-m">Gemini model<input type="text" id="k-gem-m" autocomplete="off" value="gemini-2.5-flash"></label>
+          <div class="row"><button class="btn" type="button" id="run-ai">Run AI check round</button></div>
+          <span class="small" id="msg-ai"></span>
+        </div>
+
+        <div class="card">
+          <h3>Not connectable from this page</h3>
+          <ul class="small" style="margin:0;padding-left:1.1em;display:grid;gap:6px">
+            <li><b>Google AI Overviews and Copilot:</b> no public API. Check by hand in the table.</li>
+            <li><b>Rich Results Test:</b> no public API. Use the link in Setup.</li>
+            <li><b>Bing Webmaster Tools:</b> its API blocks browser pages. Check it on bing.com/webmasters.</li>
+            <li><b>Meta Pixel and Ads data:</b> needs a Meta business token, which should not sit in a browser page. Use Events Manager.</li>
+            <li><b>Automatic backlink and competitor data</b> (DataForSEO, Ahrefs or Semrush APIs) is paid and its keys shouldn't sit in a browser page. Ask Claude to set one up on a server if you decide to pay for it. Until then, load the free exports in the Backlinks section.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="row no-print"><button class="btn ghost" type="button" id="forget">Forget keys in this browser</button><span class="small muted" id="msg-forget"></span></div>
+    </section>
+
+    <section id="setup">
+      <div class="head">
+        <h2>Setup you do once</h2>
+        <p class="muted">All free. Nothing here changes the site until you decide to.</p>
+      </div>
+      <ol class="steps">
+        <li><b>Google Search Console.</b> At <a href="https://search.google.com/search-console" target="_blank" rel="noopener">search.google.com/search-console</a> add nivaranest.com as a Domain property and verify it with the DNS TXT record. Open Sitemaps and submit <span class="code">https://nivaranest.com/sitemap.xml</span>. Data appears after 2 to 3 days; then load Queries.csv above.</li>
+        <li><b>Bing Webmaster Tools.</b> At <a href="https://www.bing.com/webmasters" target="_blank" rel="noopener">bing.com/webmasters</a> choose "Import from Google Search Console". Bing's index feeds Copilot and ChatGPT search.</li>
+        <li><b>Schema check.</b> Paste the homepage and a product URL into <a href="https://search.google.com/test/rich-results" target="_blank" rel="noopener">Google's Rich Results Test</a>. If it finds no Product or Organization, fix 2 in the checklist is confirmed.</li>
+        <li><b>Speed.</b> Run PageSpeed Insights (link in the Speed section) and save the numbers.</li>
+        <li><b>AI baseline.</b> Fill the AI table once (about 30 minutes), then repeat every two weeks.</li>
+        <li><b>Google Business Profile.</b> Make the name, address and phone match the site footer exactly.</li>
+      </ol>
+      <details>
+        <summary>Sharing this page with a client or your team</summary>
+        <p class="small" style="margin-top:8px">Ticks, AI results and loaded data are kept in the browser that opened this file. To hand over, press Export progress and send the .json file with this page; the other person presses Import progress. To host it, upload this one file to any static host (GitHub Pages, Netlify Drop, or your own server). It has a noindex tag so search engines won't list it, but anyone with the link can open it, so don't load client data you wouldn't want seen.</p>
+      </details>
+      <details>
+        <summary>What the terms mean</summary>
+        <p class="small" style="margin-top:8px">Impressions: times the site showed in Google results. CTR: clicks divided by impressions. Position: average rank, 1 is the top. Mentioned: an AI answer names Nivara Nest. Cited: it links to nivaranest.com as a source. llms.txt: a plain-text file that gives AI tools the key facts about a site.</p>
+      </details>
+    </section>
+  </main>
+</div>
+
+<script>
+const DATA = {"fixes": [{"id": "f01", "area": "Google + AI", "fix": "Add product keywords to the homepage title", "why": "Title is brand-only (\"Soft Beginnings. Sacred Bonds.\"), so Google and AI tools can't tell what you sell from it. Try \"Organic Muslin Baby Clothes & Newborn Essentials India | Nivara Nest\".", "impact": "High", "effort": "Low", "src": "Claude, 29 Nov"}, {"id": "f02", "area": "Google + AI", "fix": "Check rich results in Google's Rich Results Test", "why": "Product, Organization and FAQ markup are live (seen in the browser). The test confirms Google can read them and shows any warnings.", "impact": "Low", "effort": "Low", "src": "Claude, 29 Nov"}, {"id": "f03", "area": "Trust", "fix": "Replace the placeholder social links", "why": "Footer Instagram, Facebook, WhatsApp and YouTube links go to the generic sites. Your schema already names instagram.com/nivaranest and facebook.com/nivaranest; use those in the footer, plus your real WhatsApp number.", "impact": "High", "effort": "Low", "src": "Claude, 29 Nov"}, {"id": "f04", "area": "Local", "fix": "Show address and phone on the site", "why": "Address and phone aren't in the homepage footer. Put them there and on the contact page, matching your Google Business Profile.", "impact": "Medium", "effort": "Low", "src": "Claude, 29 Nov"}, {"id": "f05", "area": "AI search", "fix": "Write 150-word answer blocks for top parent questions", "why": "Expand /faq and the blog with short, direct answers (muslin vs cotton, is muslin safe for newborns, what a newborn needs). These are what AI answers quote.", "impact": "High", "effort": "Medium", "src": "Claude, 29 Nov"}, {"id": "f06", "area": "AI search", "fix": "Get mentioned on other sites", "why": "AI answers lean on third-party sources: gift guides, parenting blogs, marketplaces and Hyderabad listings.", "impact": "High", "effort": "High", "src": "Claude, 29 Nov"}, {"id": "f07", "area": "Google", "fix": "Collect reviews on product pages", "why": "Product pages say \"No reviews yet\" while the homepage shows 15 Google reviews. Product reviews unlock star ratings in results.", "impact": "High", "effort": "Medium", "src": "Claude, 29 Nov"}, {"id": "f09", "area": "AI search", "fix": "Update the product count in llms.txt", "why": "llms.txt says about 150 products; the sitemap lists about 180.", "impact": "Low", "effort": "Low", "src": "Claude, 29 Nov"}, {"id": "f10", "area": "Google", "fix": "Use real last-modified dates in the sitemap", "why": "Core pages show the fetch time as their date, so it changes on every visit and Google learns to ignore it.", "impact": "Low", "effort": "Low", "src": "Claude, 29 Nov"}, {"id": "f11", "area": "Setup", "fix": "Connect Google Search Console and submit the sitemap", "why": "Needed for real rankings, clicks, impressions, CTR and indexing data. Free.", "impact": "High", "effort": "Low", "src": "Claude, 29 Nov"}, {"id": "f12", "area": "Setup", "fix": "Add the site to Bing Webmaster Tools", "why": "Import it from Search Console in one click. Bing's index feeds Copilot and ChatGPT search. Free.", "impact": "Medium", "effort": "Low", "src": "Claude, 29 Nov"}, {"id": "f13", "area": "Google", "fix": "Bring product-page loading under 2.5 s", "why": "Run the speed test under Connections. Google's loading target (LCP) is 2.5 s on mobile.", "impact": "Medium", "effort": "Medium", "src": "Claude, 29 Nov"}], "checks": [{"id": "c01", "area": "Crawling", "check": "robots.txt allows Google and AI crawlers", "result": "Allows all; names OAI-SearchBot, ChatGPT-User, PerplexityBot, Claude-SearchBot, Applebot. Blocks admin, cart, checkout, account.", "status": "Pass", "src": "Claude, 29 Nov"}, {"id": "c02", "area": "Crawling", "check": "Sitemap", "result": "Reachable, about 217 URLs: about 180 products, 12 collections, 13 blog pages, 8 policy pages.", "status": "Pass", "src": "Claude, 29 Nov"}, {"id": "c03", "area": "Crawling", "check": "Sitemap dates", "result": "Core pages' last-modified date equals the moment of fetch.", "status": "Warn", "src": "Claude, 29 Nov"}, {"id": "c04", "area": "AI search", "check": "llms.txt", "result": "Present, with founder, address, contact, shipping, returns and a Merchant feed link. Product count is out of date.", "status": "Pass", "src": "Claude, 29 Nov"}, {"id": "c05", "area": "Pages", "check": "Homepage title", "result": "\"Nivara Nest — Soft Beginnings. Sacred Bonds.\" Brand only, no product words.", "status": "Warn", "src": "Claude, 29 Nov"}, {"id": "c06", "area": "Pages", "check": "Homepage description", "result": "Names organic muslin baby clothes, India, COD and delivery.", "status": "Pass", "src": "Claude, 29 Nov"}, {"id": "c07", "area": "Pages", "check": "Canonical and indexing tags", "result": "Canonical set; index, follow.", "status": "Pass", "src": "Claude, 29 Nov"}, {"id": "c08", "area": "Pages", "check": "Social sharing tags", "result": "Open Graph and Twitter card with a 1200x630 image.", "status": "Pass", "src": "Claude, 29 Nov"}, {"id": "c09", "area": "Pages", "check": "Product page title and description (sample)", "result": "Checked one (I Love U Dad onesie): descriptive and specific.", "status": "Pass", "src": "Claude, 29 Nov"}, {"id": "c10", "area": "Pages", "check": "Image alt text", "result": "Six best-seller hover images have empty alt text. If they only repeat the main photo, that is fine.", "status": "Warn", "src": "Claude, 29 Nov"}, {"id": "c11", "area": "Schema", "check": "Structured data (JSON-LD)", "result": "Seen live: homepage has Organization + OnlineStore, WebSite and FAQPage; product page has Product with offers, BreadcrumbList and FAQPage.", "status": "Pass", "src": "Claude, live browser 29 Nov"}, {"id": "c12", "area": "Trust", "check": "Social profile links", "result": "Footer links point to instagram.com, facebook.com, wa.me and youtube.com. The schema already lists instagram.com/nivaranest and facebook.com/nivaranest, so the footer just needs those same links.", "status": "Fail", "src": "Claude, live browser 29 Nov"}, {"id": "c13", "area": "Trust", "check": "Address and phone on the site", "result": "Not in the homepage footer.", "status": "Warn", "src": "Claude, 29 Nov"}, {"id": "c14", "area": "Trust", "check": "Product reviews", "result": "Sample product page shows \"No reviews yet\".", "status": "Warn", "src": "Claude, 29 Nov"}, {"id": "c15", "area": "Speed", "check": "Core Web Vitals", "result": "Not measured yet. Run the speed test under Connections.", "status": "Unknown", "src": "Claude, 29 Nov"}, {"id": "c16", "area": "Google", "check": "Rankings and indexing", "result": "Needs Google Search Console.", "status": "Unknown", "src": "Claude, 29 Nov"}, {"id": "c19", "area": "Tracking", "check": "Analytics and ad tracking", "result": "GA4 (G-H4QMH3QP0E) and Meta Pixel (1138807538338611) both load on the homepage. No Search Console verification tag in the page; it may be verified by DNS instead.", "status": "Pass", "src": "Claude, live browser 29 Nov"}], "prompts": [{"id": "p01", "prompt": "best organic muslin baby clothes brand in India", "intent": "Buying"}, {"id": "p02", "prompt": "where to buy muslin jhabla for newborn online", "intent": "Buying"}, {"id": "p03", "prompt": "best newborn gift set in India", "intent": "Buying"}, {"id": "p04", "prompt": "muslin swaddle brands India", "intent": "Buying"}, {"id": "p05", "prompt": "organic baby clothes shop in Hyderabad", "intent": "Local"}, {"id": "p06", "prompt": "is muslin safe for newborn skin", "intent": "Learning"}, {"id": "p07", "prompt": "muslin vs cotton baby clothes, which is better", "intent": "Learning"}, {"id": "p08", "prompt": "what clothes does a newborn need in the first month", "intent": "Learning"}, {"id": "p09", "prompt": "hospital bag checklist for baby India", "intent": "Learning"}, {"id": "p10", "prompt": "Nivara Nest reviews", "intent": "Brand"}], "tags": [{"tag": "Google Analytics 4", "id": "G-H4QMH3QP0E", "note": "Measurement ID. To read GA4 numbers here you also need the GA4 property ID (a number, in GA4 Admin → Property details)."}, {"tag": "Meta Pixel", "id": "1138807538338611", "note": "Loads on the homepage. Check events in Meta Events Manager; its data isn't readable from a browser page safely."}, {"tag": "Search Console verification", "id": "", "note": "No verification meta tag found. If Search Console is set up, it was verified by DNS or GA4. Otherwise, verify by DNS (Setup step 1)."}, {"tag": "Google Tag Manager", "id": "", "note": "Not used. GA4 is loaded directly."}]};
+const ENGINES = ['ChatGPT', 'Perplexity', 'Gemini', 'AI Overviews', 'Copilot'];
+const KEY = 'nivaranest-tracker-v1';
+const RANK = {High: 0, Medium: 1, Low: 2};
+const $ = (s) => document.querySelector(s);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+function blank() { return {fixes: {}, ai: [], comps: [], gsc: null, cwv: null, done2: {}}; }
+let S = blank();
+try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} render(); }
+
+const pillFor = (status) => {
+  const map = {Pass: 'ok', Cited: 'ok', Warn: 'warn', Mentioned: 'warn', Fail: 'bad', Absent: 'bad', Unknown: 'none', 'Not tested': 'none', Good: 'ok', 'Needs work': 'warn', Poor: 'bad'};
+  return el('span', {className: 'pill ' + (map[status] || 'none'), textContent: status === 'Unknown' ? 'Not checked' : status});
+};
+const bar = (box, parts) => { box.replaceChildren(...parts.filter((p) => p[0] > 0).map(([w, c]) => { const i = el('i'); i.style.width = w + '%'; i.style.background = c; return i; })); };
+
+function latestAI() {
+  const m = new Map();
+  for (const r of S.ai) { const k = r.p + '|' + r.e; const prev = m.get(k); if (!prev || r.t >= prev.t) m.set(k, r); }
+  return m;
+}
+
+function render() {
+  // Health
+  const C = DATA.checks; const cnt = (s) => C.filter((c) => c.status === s).length;
+  const pass = cnt('Pass'), warn = cnt('Warn'), fail = cnt('Fail'), unk = cnt('Unknown');
+  $('#t-health').replaceChildren(String(pass), el('small', {textContent: ` / ${C.length} pass`}));
+  $('#t-health-sub').textContent = `${fail} failing, ${warn} warnings, ${unk} not checked`;
+  bar($('#b-health'), [[100 * pass / C.length, 'var(--ok)'], [100 * warn / C.length, 'var(--warn)'], [100 * fail / C.length, 'var(--bad)'], [100 * unk / C.length, 'var(--none)']]);
+  $('#n-health').textContent = `${pass}/${C.length}`;
+  const order = {Fail: 0, Warn: 1, Unknown: 2, Pass: 3};
+  $('#health-rows').replaceChildren(...[...C].sort((a, b) => order[a.status] - order[b.status]).map((r) =>
+    el('tr', {}, el('td', {}, pillFor(r.status)), el('td', {textContent: r.check}), el('td', {className: 'muted', textContent: r.area}), el('td', {textContent: r.result}), el('td', {className: 'muted small', textContent: r.src}))));
+
+  // Fixes
+  const F = [...DATA.fixes].sort((a, b) => (RANK[a.impact] - RANK[b.impact]) || (RANK[b.effort] - RANK[a.effort]));
+  const done = F.filter((f) => S.fixes[f.id]).length;
+  const highOpen = F.filter((f) => f.impact === 'High' && !S.fixes[f.id]).length;
+  $('#t-fix').replaceChildren(String(done), el('small', {textContent: ` / ${F.length}`}));
+  $('#t-fix-sub').textContent = `${highOpen} high-impact fixes still open`;
+  bar($('#b-fix'), [[100 * done / F.length, 'var(--accent)']]);
+  $('#n-fix').textContent = `${done}/${F.length}`;
+  $('#fix-rows').replaceChildren(...F.map((f) => {
+    const cb = el('input', {type: 'checkbox', id: 'fx-' + f.id, checked: !!S.fixes[f.id]});
+    cb.addEventListener('change', () => { if (cb.checked) S.fixes[f.id] = today(); else delete S.fixes[f.id]; save(); });
+    const when = S.fixes[f.id] ? el('span', {className: 'why', textContent: 'Done ' + S.fixes[f.id]}) : '';
+    return el('tr', {className: S.fixes[f.id] ? 'done' : ''},
+      el('td', {}, cb),
+      el('td', {className: 'fx'}, el('label', {htmlFor: cb.id, textContent: f.fix}), el('span', {className: 'why', textContent: f.why}), when),
+      el('td', {className: 'muted', textContent: f.area}),
+      el('td', {textContent: f.impact}),
+      el('td', {textContent: f.effort}));
+  }));
+
+  // AI
+  const L = latestAI(); const latest = [...L.values()].filter((r) => r.v !== 'Not tested');
+  const ment = latest.filter((r) => r.v !== 'Absent').length; const cited = latest.filter((r) => r.v === 'Cited').length;
+  $('#t-ai').replaceChildren(latest.length ? Math.round(100 * ment / latest.length) + '%' : '–');
+  $('#t-ai-sub').textContent = latest.length ? `${ment} of ${latest.length} answers name you; ${cited} link to you` : `None of ${DATA.prompts.length * ENGINES.length} checks logged yet`;
+  $('#n-ai').textContent = latest.length ? `${ment}/${latest.length}` : '';
+  const cycle = ['Not tested', 'Absent', 'Mentioned', 'Cited'];
+  $('#ai-rows').replaceChildren(...DATA.prompts.map((p) => el('tr', {},
+    el('td', {textContent: p.prompt}), el('td', {className: 'muted', textContent: p.intent}),
+    ...ENGINES.map((e) => {
+      const cur = L.get(p.id + '|' + e); const v = cur ? cur.v : 'Not tested';
+      const b = el('button', {className: 'cell-btn', type: 'button', title: cur ? `Recorded ${cur.d}` : 'Click to record'}, pillFor(v));
+      b.setAttribute('aria-label', `${e}, ${p.prompt}: ${v}. Click to change.`);
+      b.addEventListener('click', () => { const nv = cycle[(cycle.indexOf(v) + 1) % cycle.length]; S.ai.push({p: p.id, e, v: nv, d: today(), t: Date.now()}); save(); });
+      return el('td', {className: 'c'}, b);
+    }))));
+  $('#ai-engines').replaceChildren(...ENGINES.map((e) => {
+    const rows = latest.filter((r) => r.e === e); const m = rows.filter((r) => r.v !== 'Absent').length;
+    const pct = rows.length ? Math.round(100 * m / rows.length) : 0;
+    const b = el('div', {className: 'bar'}); bar(b, [[pct, 'var(--accent)']]);
+    return el('div', {style: 'display:grid;gap:4px;margin-top:10px'},
+      el('div', {style: 'display:flex;justify-content:space-between;font-size:13px'}, el('span', {textContent: e === 'AI Overviews' ? 'Google AI Overviews' : e}),
+        el('span', {className: 'muted', textContent: rows.length ? `${pct}% · ${m}/${rows.length}` : 'not tested'})), b);
+  }));
+  drawTrend();
+  $('#comp-list').replaceChildren(...(S.comps.length ? S.comps.map((c, i) => {
+    const x = el('button', {className: 'cell-btn', type: 'button', textContent: '×', title: 'Remove'}); x.setAttribute('aria-label', 'Remove ' + c);
+    x.addEventListener('click', () => { S.comps.splice(i, 1); save(); });
+    return el('span', {className: 'pill none', style: 'border-style:solid;color:var(--ink)'}, c + ' ', x);
+  }) : [el('span', {textContent: 'None added yet.'})]));
+
+  // GSC
+  renderGSC();
+  // CWV
+  renderCWV();
+  renderConn();
+  renderLinks();
+  renderContent();
+  $('#n-content').textContent = `${PLAN.filter((p) => S.done2[p.id]).length}/${PLAN.length}`;
+  const ga = S.ga4; $('#ga4-card').hidden = !ga;
+  if (ga) $('#ga4-rows').replaceChildren(...[...ga.rows].sort((a, b) => b.s - a.s).map((r) => el('tr', {}, el('td', {textContent: r.ch}), el('td', {className: 'num', textContent: fmt(r.s)}), el('td', {className: 'num', textContent: fmt(r.u)}), el('td', {className: 'num', textContent: '₹' + fmt(Math.round(r.rev))}))));
+  // Takeaway
+  const parts = [`${pass} of ${C.length} site checks pass`, `${done} of ${F.length} fixes are done`];
+  parts.push(latest.length ? `AI answers name Nivara Nest in ${ment} of ${latest.length} checks` : 'AI answers are not checked yet');
+  parts.push(S.gsc ? `Google sent ${fmt(S.gsc.clicks)} clicks in the loaded export` : 'Google rankings wait on a Search Console export');
+  $('#takeaway').textContent = parts.join(', ') + '.';
+}
+
+const fmt = (n) => Number(n).toLocaleString('en-IN');
+
+function drawTrend() {
+  const box = $('#ai-trend'); box.replaceChildren();
+  const byDate = new Map();
+  // For each date, use the latest state as of that date
+  const dates = [...new Set(S.ai.map((r) => r.d))].sort();
+  for (const d of dates) {
+    const m = new Map();
+    for (const r of S.ai) if (r.d <= d) { const k = r.p + '|' + r.e; const prev = m.get(k); if (!prev || r.t >= prev.t) m.set(k, r); }
+    const v = [...m.values()].filter((r) => r.v !== 'Not tested');
+    if (v.length) byDate.set(d, {n: v.length, rate: Math.round(100 * v.filter((r) => r.v !== 'Absent').length / v.length)});
+  }
+  const rows = [...byDate].map(([d, v]) => ({d, ...v}));
+  if (rows.length < 2) { box.append(el('p', {className: 'empty', textContent: rows.length ? 'One check date so far. The line appears after the second round.' : 'No checks yet. Click cells in the table above to start.'})); return; }
+  const W = Math.max(280, box.clientWidth || 500), H = 170, m = {t: 12, r: 14, b: 24, l: 36};
+  const xs = (i) => m.l + (rows.length === 1 ? 0 : i * (W - m.l - m.r) / (rows.length - 1));
+  const ys = (v) => m.t + (100 - v) * (H - m.t - m.b) / 100;
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'AI mention rate over time');
+  const mk = (t, a) => { const n = document.createElementNS(ns, t); for (const k in a) n.setAttribute(k, a[k]); return n; };
+  for (const v of [0, 50, 100]) { svg.append(mk('line', {x1: m.l, x2: W - m.r, y1: ys(v), y2: ys(v), stroke: 'var(--line)'})); const t = mk('text', {x: m.l - 6, y: ys(v) + 4, 'text-anchor': 'end'}); t.textContent = v + '%'; svg.append(t); }
+  const step = Math.ceil(rows.length / 6);
+  rows.forEach((r, i) => { if (i % step === 0 || i === rows.length - 1) { const t = mk('text', {x: xs(i), y: H - 6, 'text-anchor': i === 0 ? 'start' : i === rows.length - 1 ? 'end' : 'middle'}); t.textContent = new Date(r.d + 'T00:00:00').toLocaleDateString('en-IN', {day: 'numeric', month: 'short'}); svg.append(t); } });
+  svg.append(mk('polyline', {points: rows.map((r, i) => `${xs(i)},${ys(r.rate)}`).join(' '), fill: 'none', stroke: 'var(--accent)', 'stroke-width': 2}));
+  const tip = el('div', {className: 'tip', hidden: true});
+  rows.forEach((r, i) => { const c = mk('circle', {cx: xs(i), cy: ys(r.rate), r: 4, fill: 'var(--accent)'});
+    c.addEventListener('pointerenter', () => { tip.textContent = `${r.d}: ${r.rate}% of ${r.n}`; tip.hidden = false; tip.style.left = Math.min(xs(i) / W * box.clientWidth, box.clientWidth - 130) + 'px'; tip.style.top = Math.max(0, ys(r.rate) / H * box.clientHeight - 32) + 'px'; });
+    c.addEventListener('pointerleave', () => { tip.hidden = true; }); svg.append(c); });
+  box.append(svg, tip);
+}
+
+function parseCSV(text) {
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; }
+    else if (ch === '"') q = true; else if (ch === ',') { row.push(f); f = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += ch;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  return rows.filter((r) => r.some((c) => c.trim()));
+}
+const num = (s) => parseFloat(String(s).replace(/[%,\s]/g, '')) || 0;
+
+$('#gsc-file').addEventListener('change', async (ev) => {
+  const file = ev.target.files[0]; if (!file) return;
+  const rows = parseCSV((await file.text()).replace(/^﻿/, ''));
+  const h = rows[0].map((c) => c.toLowerCase());
+  const ix = (re) => h.findIndex((c) => re.test(c));
+  const iq = ix(/quer|search/), ic = ix(/click/), ii = ix(/impress/), ip = ix(/position/);
+  if (iq < 0 || ic < 0 || ii < 0 || ip < 0) { $('#gsc-msg').textContent = 'This file has no Query, Clicks, Impressions and Position columns. Load Queries.csv from the Search Console export.'; return; }
+  const q = rows.slice(1).map((r) => ({q: r[iq], c: num(r[ic]), i: num(r[ii]), p: num(r[ip])}));
+  const clicks = q.reduce((a, r) => a + r.c, 0), impr = q.reduce((a, r) => a + r.i, 0);
+  const pos = impr ? q.reduce((a, r) => a + r.p * r.i, 0) / impr : 0;
+  S.gscPrev = S.gsc ? {loaded: S.gsc.loaded, rows: S.gsc.rows} : (S.gscPrev || null); S.gsc = {file: file.name, loaded: today(), clicks, impr, pos, n: q.length, top10: q.filter((r) => r.p <= 10).length, rows: q.slice(0, 1000)};
+  $('#gsc-msg').textContent = `Loaded ${q.length} searches from ${file.name}.`;
+  ev.target.value = ''; save();
+});
+
+function renderGSC() {
+  const g = S.gsc;
+  if (!g) {
+    $('#t-gsc').replaceChildren(el('small', {textContent: 'Not loaded'}));
+    $('#t-gsc-sub').textContent = 'Load a Search Console export below';
+    $('#gsc-tiles').replaceChildren();
+    for (const id of ['#gsc-strike', '#gsc-top']) $(id).replaceChildren(el('tr', {}, el('td', {colSpan: 4, className: 'empty', textContent: 'Load Queries.csv to fill this table.'})));
+    $('#n-rank').textContent = ''; return;
+  }
+  $('#t-gsc').textContent = fmt(g.clicks);
+  $('#t-gsc-sub').textContent = `From ${g.file}, loaded ${g.loaded}`;
+  $('#n-rank').textContent = String(g.top10);
+  const tile = (h, v, s) => el('div', {className: 'card'}, el('h3', {textContent: h}), el('div', {className: 'big', textContent: v}), el('span', {className: 'small muted', textContent: s}));
+  $('#gsc-tiles').replaceChildren(
+    tile('Clicks', fmt(g.clicks), 'People who clicked through'),
+    tile('Impressions', fmt(g.impr), 'Times you showed in results'),
+    tile('CTR', g.impr ? (100 * g.clicks / g.impr).toFixed(1) + '%' : '–', 'Clicks ÷ impressions'),
+    tile('Avg position', g.pos.toFixed(1), `${g.top10} of ${g.n} searches in the top 10`));
+  const strike = g.rows.filter((r) => r.p >= 8 && r.p <= 20).sort((a, b) => b.i - a.i).slice(0, 15);
+  const top = [...g.rows].sort((a, b) => b.c - a.c).slice(0, 15);
+  const empty = (t) => [el('tr', {}, el('td', {colSpan: 4, className: 'empty', textContent: t}))];
+  $('#gsc-strike').replaceChildren(...(strike.length ? strike.map((r) => el('tr', {}, el('td', {textContent: r.q}), el('td', {className: 'num', textContent: r.p.toFixed(1)}), el('td', {className: 'num', textContent: fmt(r.i)}), el('td', {className: 'num', textContent: fmt(r.c)}))) : empty('No searches in positions 8 to 20.')));
+  $('#gsc-top').replaceChildren(...(top.length ? top.map((r) => el('tr', {}, el('td', {textContent: r.q}), el('td', {className: 'num', textContent: fmt(r.c)}), el('td', {className: 'num', textContent: r.i ? (100 * r.c / r.i).toFixed(1) + '%' : '–'}), el('td', {className: 'num', textContent: r.p.toFixed(1)}))) : empty('No clicks yet.')));
+}
+
+function renderCWV() {
+  const v = S.cwv; const box = $('#cwv-tiles');
+  if (!v) { box.replaceChildren(el('p', {className: 'empty', textContent: 'No speed scores saved yet.'})); return; }
+  for (const k of ['lcp', 'inp', 'cls', 'score']) if (v[k] != null) $('#cwv-' + k).value = v[k];
+  const grade = (x, good, poor) => x == null ? 'Unknown' : x <= good ? 'Good' : x <= poor ? 'Needs work' : 'Poor';
+  const t = (h, val, st, s) => el('div', {className: 'card'}, el('h3', {textContent: h}), el('div', {className: 'big', textContent: val ?? '–'}), el('div', {}, pillFor(st)), el('span', {className: 'small muted', textContent: s}));
+  box.replaceChildren(
+    t('LCP · loading', v.lcp != null ? v.lcp + ' s' : null, grade(v.lcp, 2.5, 4), 'Good under 2.5 s'),
+    t('INP · responsiveness', v.inp != null ? v.inp + ' ms' : null, grade(v.inp, 200, 500), 'Good under 200 ms'),
+    t('CLS · layout shift', v.cls, grade(v.cls, 0.1, 0.25), 'Good under 0.1'),
+    ...(v.prod ? [t('Product page', v.prod.perf, v.prod.perf >= 90 ? 'Good' : v.prod.perf >= 50 ? 'Needs work' : 'Poor', `LCP ${v.prod.lcp} s · ${v.prod.url.replace('https://nivaranest.com', '')}`)] : []),
+    t('Performance score', v.score, v.score == null ? 'Unknown' : v.score >= 90 ? 'Good' : v.score >= 50 ? 'Needs work' : 'Poor', `Mobile homepage, ${v.auto ? 'tested' : 'saved'} ${v.d}`));
+}
+$('#cwv-save').addEventListener('click', () => {
+  const g = (k) => { const x = $('#cwv-' + k).value; return x === '' ? null : Number(x); };
+  S.cwv = {lcp: g('lcp'), inp: g('inp'), cls: g('cls'), score: g('score'), d: today()}; save();
+});
+
+$('#comp-add').addEventListener('click', () => { const v = $('#comp-in').value.trim(); if (v && !S.comps.includes(v)) { S.comps.push(v); $('#comp-in').value = ''; save(); } });
+
+$('#export').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify({tracker: KEY, exported: new Date().toISOString(), state: S}, null, 1)], {type: 'application/json'});
+  const a = el('a', {href: URL.createObjectURL(blob), download: `nivaranest-progress-${today()}.json`}); document.body.append(a); a.click(); a.remove();
+  $('#io-msg').textContent = 'Exported.';
+});
+$('#import').addEventListener('change', async (ev) => {
+  const f = ev.target.files[0]; if (!f) return;
+  try { const j = JSON.parse(await f.text()); if (!j.state) throw 0; S = Object.assign(blank(), j.state); save(); $('#io-msg').textContent = 'Imported.'; }
+  catch (e) { $('#io-msg').textContent = 'That file is not a tracker export.'; }
+  ev.target.value = '';
+});
+
+// Highlight current section in the rail
+const links = [...document.querySelectorAll('nav.rail a')];
+const obs = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) links.forEach((a) => a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id)); }), {rootMargin: '-40% 0px -55% 0px'});
+document.querySelectorAll('main section').forEach((s) => obs.observe(s));
+window.addEventListener('resize', () => drawTrend());
+// ---------- Connections (keys live only in this browser's storage, separate from progress) ----------
+const KKEY = 'nivaranest-keys-v1';
+const KFIELDS = {client: 'k-client', site: 'k-site', ga4: 'k-ga4', psi: 'k-psi', psiUrl: 'k-psi-url', openai: 'k-openai', openaiM: 'k-openai-m', pplx: 'k-pplx', pplxM: 'k-pplx-m', gem: 'k-gem', gemM: 'k-gem-m'};
+let K = {};
+try { K = JSON.parse(localStorage.getItem(KKEY) || '{}'); } catch (e) {}
+for (const [k, id] of Object.entries(KFIELDS)) {
+  const inp = document.getElementById(id); if (!inp) continue;
+  if (K[k]) inp.value = K[k];
+  inp.addEventListener('change', () => { K[k] = inp.value.trim(); try { localStorage.setItem(KKEY, JSON.stringify(K)); } catch (e) {} renderConn(); });
+}
+const kv = (k) => (K[k] || document.getElementById(KFIELDS[k])?.value || '').trim();
+$('#forget').addEventListener('click', () => {
+  try { localStorage.removeItem(KKEY); } catch (e) {}
+  K = {}; for (const id of Object.values(KFIELDS)) { const i = document.getElementById(id); if (i && i.type === 'password') i.value = ''; }
+  $('#msg-forget').textContent = 'Keys removed from this browser.'; renderConn();
+});
+
+function renderConn() {
+  $('#tag-rows').replaceChildren(...DATA.tags.map((t) => el('tr', {}, el('td', {textContent: t.tag}), el('td', {}, t.id ? el('span', {className: 'code', textContent: t.id}) : el('span', {className: 'pill none', textContent: 'None found'})), el('td', {className: 'small', textContent: t.note}))));
+  const n = [kv('client') && kv('site'), kv('psi'), kv('openai'), kv('pplx'), kv('gem')].filter(Boolean).length;
+  $('#n-conn').textContent = n ? String(n) : '';
+}
+
+const say = (id, text, bad) => { const m = $(id); m.textContent = text; m.style.color = bad ? 'var(--bad)' : 'var(--ok)'; };
+const isoDay = (d) => d.toISOString().slice(0, 10);
+
+// Google sign-in (Search Console + GA4 Data API), read-only scopes
+function loadGIS() {
+  return new Promise((res, rej) => {
+    if (window.google?.accounts?.oauth2) return res();
+    const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.onload = res; s.onerror = () => rej(new Error('Google sign-in script did not load.'));
+    document.head.append(s);
+  });
+}
+$('#run-google').addEventListener('click', async () => {
+  if (location.protocol === 'file:') return say('#msg-google', 'Google sign-in needs this page on a web address. Host it (see Setup), then try again.', true);
+  const client = kv('client'), site = kv('site') || 'sc-domain:nivaranest.com', ga4 = kv('ga4');
+  if (!client) return say('#msg-google', 'Add your OAuth client ID first.', true);
+  try {
+    await loadGIS();
+    const token = await new Promise((res, rej) => google.accounts.oauth2.initTokenClient({
+      client_id: client,
+      scope: 'https://www.googleapis.com/auth/webmasters.readonly' + (ga4 ? ' https://www.googleapis.com/auth/analytics.readonly' : ''),
+      callback: (r) => r.error ? rej(new Error(r.error)) : res(r.access_token),
+    }).requestAccessToken());
+    const end = new Date(Date.now() - 2 * 864e5), start = new Date(end - 27 * 864e5);
+    say('#msg-google', 'Fetching Search Console…');
+    const r = await fetch(`https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(site)}/searchAnalytics/query`, {
+      method: 'POST', headers: {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'},
+      body: JSON.stringify({startDate: isoDay(start), endDate: isoDay(end), dimensions: ['query'], rowLimit: 1000}),
+    });
+    const j = await r.json();
+    if (j.error) throw new Error('Search Console: ' + j.error.message);
+    const q = (j.rows || []).map((x) => ({q: x.keys[0], c: x.clicks, i: x.impressions, p: x.position}));
+    const clicks = q.reduce((a, x) => a + x.c, 0), impr = q.reduce((a, x) => a + x.i, 0);
+    S.gscPrev = S.gsc ? {loaded: S.gsc.loaded, rows: S.gsc.rows} : (S.gscPrev || null); S.gsc = {file: `Search Console API, ${isoDay(start)} to ${isoDay(end)}`, loaded: today(), clicks, impr, pos: impr ? q.reduce((a, x) => a + x.p * x.i, 0) / impr : 0, n: q.length, top10: q.filter((x) => x.p <= 10).length, rows: q};
+    let msg = `Search Console: ${q.length} searches loaded.`;
+    if (ga4) {
+      const g = await fetch(`https://analyticsdata.googleapis.com/v1beta/properties/${encodeURIComponent(ga4)}:runReport`, {
+        method: 'POST', headers: {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'},
+        body: JSON.stringify({dateRanges: [{startDate: '28daysAgo', endDate: 'yesterday'}], dimensions: [{name: 'sessionDefaultChannelGroup'}], metrics: [{name: 'sessions'}, {name: 'totalUsers'}, {name: 'purchaseRevenue'}]}),
+      }).then((x) => x.json());
+      if (g.error) msg += ' GA4: ' + g.error.message;
+      else { S.ga4 = {loaded: today(), rows: (g.rows || []).map((x) => ({ch: x.dimensionValues[0].value, s: +x.metricValues[0].value, u: +x.metricValues[1].value, rev: +x.metricValues[2].value}))}; msg += ` GA4: ${S.ga4.rows.length} channels loaded.`; }
+    }
+    save(); say('#msg-google', msg);
+  } catch (e) { say('#msg-google', String(e.message || e), true); }
+});
+
+// PageSpeed Insights
+async function psi(url) {
+  const key = kv('psi');
+  const u = 'https://www.googleapis.com/pagespeedonline/v5/runPagespeed?strategy=mobile&category=performance&category=seo&category=accessibility&url=' + encodeURIComponent(url) + (key ? '&key=' + encodeURIComponent(key) : '');
+  const j = await fetch(u).then((r) => r.json());
+  if (j.error) throw new Error(j.error.message.split('.')[0] + (key ? '' : '. Add a free API key.'));
+  const a = j.lighthouseResult.audits, c = j.lighthouseResult.categories, f = j.loadingExperience?.metrics || {};
+  return {url, perf: Math.round(c.performance.score * 100), seo: Math.round(c.seo.score * 100), a11y: Math.round(c.accessibility.score * 100),
+    lcp: +(a['largest-contentful-paint'].numericValue / 1000).toFixed(1), cls: +a['cumulative-layout-shift'].numericValue.toFixed(2),
+    inp: f.INTERACTION_TO_NEXT_PAINT?.percentile ?? null, tbt: Math.round(a['total-blocking-time'].numericValue)};
+}
+$('#run-psi').addEventListener('click', async () => {
+  say('#msg-psi', 'Testing the homepage and product page, about a minute…');
+  try {
+    const [home, prod] = await Promise.all([psi('https://nivaranest.com/'), psi(kv('psiUrl') || 'https://nivaranest.com/')]);
+    S.cwv = {lcp: home.lcp, inp: home.inp, cls: home.cls, score: home.perf, d: today(), auto: true, prod};
+    S.psiHist = (S.psiHist || []).concat([{d: today(), home: home.perf, prod: prod.perf, lcpProd: prod.lcp}]).slice(-50);
+    save(); say('#msg-psi', `Homepage ${home.perf}, product page ${prod.perf} (LCP ${prod.lcp} s). Saved to Speed.`);
+  } catch (e) { say('#msg-psi', String(e.message || e), true); }
+});
+
+// AI answer checks through each provider's API, with web search on
+const hasBrand = (t) => /nivara\s*nest/i.test(t);
+const hasSite = (t) => /nivaranest\.com/i.test(t);
+const textOf = (o) => { const out = []; (function walk(x) { if (typeof x === 'string') out.push(x); else if (x && typeof x === 'object') Object.values(x).forEach(walk); })(o); return out.join('\n'); };
+async function askOpenAI(q) {
+  const j = await fetch('https://api.openai.com/v1/responses', {method: 'POST', headers: {Authorization: 'Bearer ' + kv('openai'), 'Content-Type': 'application/json'},
+    body: JSON.stringify({model: kv('openaiM') || 'gpt-4.1-mini', tools: [{type: 'web_search'}], input: q + ' (I am shopping in India.)'})}).then((r) => r.json());
+  if (j.error) throw new Error('OpenAI: ' + j.error.message);
+  const msgs = (j.output || []).filter((o) => o.type === 'message');
+  return {answer: textOf(msgs.map((m) => m.content)), all: textOf(msgs)};
+}
+async function askPplx(q) {
+  const j = await fetch('https://api.perplexity.ai/chat/completions', {method: 'POST', headers: {Authorization: 'Bearer ' + kv('pplx'), 'Content-Type': 'application/json'},
+    body: JSON.stringify({model: kv('pplxM') || 'sonar', messages: [{role: 'user', content: q + ' (I am shopping in India.)'}]})}).then((r) => r.json());
+  if (j.error) throw new Error('Perplexity: ' + (j.error.message || JSON.stringify(j.error)));
+  return {answer: j.choices?.[0]?.message?.content || '', all: textOf([j.choices, j.citations, j.search_results])};
+}
+async function askGemini(q) {
+  const m = kv('gemM') || 'gemini-2.5-flash';
+  const j = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, {method: 'POST', headers: {'x-goog-api-key': kv('gem'), 'Content-Type': 'application/json'},
+    body: JSON.stringify({contents: [{parts: [{text: q + ' (I am shopping in India.)'}]}], tools: [{google_search: {}}]})}).then((r) => r.json());
+  if (j.error) throw new Error('Gemini: ' + j.error.message);
+  const c = j.candidates?.[0] || {};
+  return {answer: textOf(c.content), all: textOf([c.content, c.groundingMetadata?.groundingChunks])};
+}
+let aiRunning = false;
+$('#run-ai').addEventListener('click', async () => {
+  if (aiRunning) return;
+  const engines = [['ChatGPT', 'openai', askOpenAI], ['Perplexity', 'pplx', askPplx], ['Gemini', 'gem', askGemini]].filter(([, k]) => kv(k));
+  if (!engines.length) return say('#msg-ai', 'Add at least one AI key first.', true);
+  aiRunning = true; let done = 0, errors = []; const total = engines.length * DATA.prompts.length;
+  for (const [name, , ask] of engines) {
+    for (const p of DATA.prompts) {
+      say('#msg-ai', `Asking ${name}: ${++done} of ${total}…`);
+      try {
+        const r = await ask(p.prompt);
+        const v = hasSite(r.all) ? 'Cited' : hasBrand(r.answer) ? 'Mentioned' : 'Absent';
+        S.ai.push({p: p.id, e: name, v, d: today(), t: Date.now(), src: 'api'});
+        try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+      } catch (e) { errors.push(String(e.message || e)); break; }
+    }
+  }
+  aiRunning = false; render();
+  say('#msg-ai', errors.length ? `Stopped early: ${errors[0]}` : `Done: ${total} answers checked and saved.`, errors.length > 0);
+});
+
+// ---------- Backlinks (CSV import from Search Console, Ahrefs Webmaster Tools or Bing) ----------
+$('#bl-file').addEventListener('change', async (ev) => {
+  const file = ev.target.files[0]; if (!file) return;
+  let text = await file.text();
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  const sep = (text.split('\n')[0].match(/\t/g) || []).length > (text.split('\n')[0].match(/,/g) || []).length ? '\t' : ',';
+  const rows = sep === '\t' ? text.split(/\r?\n/).filter((l) => l.trim()).map((l) => l.split('\t').map((c) => c.replace(/^"|"$/g, ''))) : parseCSV(text);
+  const h = rows[0].map((c) => c.toLowerCase());
+  const ix = (re) => h.findIndex((c) => re.test(c));
+  const id = ix(/^(site|domain|referring domain|linking site|source)/), il = ix(/linking pages|backlinks|links to target|^links|total links|ref\. pages|links/), ia = ix(/domain rating|^dr$|authority|rating/);
+  if (id < 0) { $('#bl-msg').textContent = 'No Site or Domain column found. Load the referring domains or top linking sites export.'; return; }
+  const list = rows.slice(1).map((r) => ({d: r[id], n: il >= 0 ? num(r[il]) : null, a: ia >= 0 ? num(r[ia]) : null})).filter((r) => r.d);
+  S.links = {file: file.name, loaded: today(), rows: list.slice(0, 2000), hist: ((S.links && S.links.hist) || []).concat([{d: today(), n: list.length}]).slice(-24)};
+  $('#bl-msg').textContent = `Loaded ${list.length} linking sites from ${file.name}.`;
+  ev.target.value = ''; save();
+});
+function renderLinks() {
+  const L = S.links;
+  if (!L) { $('#bl-tiles').replaceChildren(); $('#bl-rows').replaceChildren(el('tr', {}, el('td', {colSpan: 3, className: 'empty', textContent: 'Load an export to see who links to you.'}))); $('#n-links').textContent = ''; return; }
+  const prev = L.hist.length > 1 ? L.hist[L.hist.length - 2] : null;
+  const tile = (h, v, s) => el('div', {className: 'card'}, el('h3', {textContent: h}), el('div', {className: 'big', textContent: v}), el('span', {className: 'small muted', textContent: s}));
+  const total = L.rows.reduce((a, r) => a + (r.n || 0), 0);
+  $('#bl-tiles').replaceChildren(
+    tile('Linking sites', fmt(L.rows.length), prev ? `${L.rows.length - prev.n >= 0 ? '+' : ''}${L.rows.length - prev.n} since ${prev.d}` : `From ${L.file}, ${L.loaded}`),
+    tile('Total links', total ? fmt(total) : '–', 'Sum of links from those sites'));
+  $('#n-links').textContent = String(L.rows.length);
+  const top = [...L.rows].sort((a, b) => (b.a ?? 0) - (a.a ?? 0) || (b.n ?? 0) - (a.n ?? 0)).slice(0, 30);
+  $('#bl-rows').replaceChildren(...top.map((r) => el('tr', {}, el('td', {textContent: r.d}), el('td', {className: 'num', textContent: r.n == null ? '–' : fmt(r.n)}), el('td', {className: 'num', textContent: r.a == null ? '–' : String(r.a)}))));
+}
+
+// ---------- Content engine + AI extras ----------
+const PLAN = [
+  {id: 'k1', page: 'Muslin vs cotton baby clothes: which is better for Indian summers?', q: 'muslin vs cotton for babies', t: 'Learning'},
+  {id: 'k2', page: 'Is muslin safe for newborn skin? A paediatric-friendly guide', q: 'is muslin safe for newborns', t: 'Learning'},
+  {id: 'k3', page: 'Newborn clothes checklist: what you need for the first month', q: 'what clothes does a newborn need', t: 'Learning'},
+  {id: 'k4', page: 'Hospital bag checklist for baby (India)', q: 'hospital bag checklist baby India', t: 'Learning'},
+  {id: 'k5', page: 'How to wash and care for muslin baby clothes', q: 'how to wash muslin', t: 'Learning'},
+  {id: 'k6', page: 'Best newborn gift sets in India, by budget', q: 'best newborn gift set India', t: 'Buying'},
+  {id: 'k7', page: 'Jhabla sizes by age: a size guide for 0 to 12 months', q: 'jhabla size for newborn', t: 'Buying'},
+  {id: 'k8', page: 'Organic baby clothes shop in Hyderabad: visit, delivery and COD', q: 'organic baby clothes Hyderabad', t: 'Local'},
+];
+const BOTS = [
+  ['OAI-SearchBot', 'ChatGPT search', 'Allowed by name'], ['ChatGPT-User', 'ChatGPT browsing', 'Allowed by name'], ['GPTBot', 'OpenAI training', 'Allowed (general rule)'],
+  ['PerplexityBot', 'Perplexity', 'Allowed by name'], ['Claude-SearchBot', 'Claude search', 'Allowed by name'], ['ClaudeBot', 'Anthropic training', 'Allowed (general rule)'],
+  ['Google-Extended', 'Gemini training', 'Allowed (general rule)'], ['Bingbot', 'Bing, Copilot, ChatGPT search', 'Allowed (general rule)'], ['Applebot', 'Apple Intelligence, Siri', 'Allowed by name'],
+];
+const SOURCES = [
+  {id: 's1', src: 'Google Business Profile reviews', how: 'Ask happy buyers for a Google review after delivery.'},
+  {id: 's2', src: 'Reddit (r/IndianParenting, r/india)', how: 'Answer real questions helpfully as the founder, saying who you are.'},
+  {id: 's3', src: 'Parenting blogs and gift guides', how: 'Pitch a product for honest review or a "best newborn gifts" list.'},
+  {id: 's4', src: 'Marketplaces (Amazon, FirstCry)', how: 'List top products; marketplace pages are often cited for "where to buy".'},
+  {id: 's5', src: 'Instagram parenting creators', how: 'Gift products to small Hyderabad and Indian mom creators.'},
+  {id: 's6', src: 'Startup and D2C press (e.g. YourStory)', how: 'Pitch the founder story and organic sourcing.'},
+  {id: 's7', src: 'Local listings (Justdial, Google Maps)', how: 'Claim them with the same name, address and phone as the site.'},
+  {id: 's8', src: 'YouTube', how: 'Short videos on muslin care and newborn dressing tips.'},
+];
+const intentOf = (q) => /nivara/i.test(q) ? 'Brand' : /\b(buy|price|online|shop|order|cod|near me|delivery)\b/i.test(q) ? 'Buying' : /\b(best|top|review|brand|brands|vs|compare)\b/i.test(q) ? 'Comparing' : 'Learning';
+function renderContent() {
+  if (!S.done2) S.done2 = {};
+  const g = S.gsc; const empty = (n, t) => [el('tr', {}, el('td', {colSpan: n, className: 'empty', textContent: t}))];
+  const newRows = g ? g.rows.filter((r) => r.p > 10 && r.i > 0).sort((a, b) => b.i - a.i).slice(0, 15) : [];
+  $('#ct-new').replaceChildren(...(g ? (newRows.length ? newRows.map((r) => el('tr', {}, el('td', {textContent: r.q}), el('td', {className: 'muted', textContent: intentOf(r.q)}), el('td', {className: 'num', textContent: fmt(r.i)}), el('td', {className: 'num', textContent: r.p.toFixed(1)}))) : empty(4, 'No searches below position 10 yet.')) : empty(4, 'Load Search Console data in Google rankings.')));
+  let slip = [];
+  if (g && S.gscPrev) { const prev = new Map(S.gscPrev.rows.map((r) => [r.q, r.p])); slip = g.rows.filter((r) => prev.has(r.q) && r.p - prev.get(r.q) >= 2).map((r) => ({...r, was: prev.get(r.q)})).sort((a, b) => b.i - a.i).slice(0, 15); }
+  $('#ct-slip').replaceChildren(...(!g || !S.gscPrev ? empty(4, 'Needs two Search Console loads, a month apart.') : slip.length ? slip.map((r) => el('tr', {}, el('td', {textContent: r.q}), el('td', {className: 'num', textContent: r.was.toFixed(1)}), el('td', {className: 'num', textContent: r.p.toFixed(1)}), el('td', {className: 'num', textContent: fmt(r.i)}))) : empty(4, `Nothing slipped since ${S.gscPrev.loaded}.`)));
+  const tickRow = (item, cells) => { const cb = el('input', {type: 'checkbox', id: 'd2-' + item.id, checked: !!S.done2[item.id]}); cb.setAttribute('aria-label', 'Done'); cb.addEventListener('change', () => { if (cb.checked) S.done2[item.id] = today(); else delete S.done2[item.id]; save(); }); return el('tr', {className: S.done2[item.id] ? 'done' : ''}, el('td', {}, cb), ...cells); };
+  $('#ct-plan').replaceChildren(...PLAN.map((p) => tickRow(p, [el('td', {className: 'fx'}, el('label', {htmlFor: 'd2-' + p.id, textContent: p.page})), el('td', {className: 'muted', textContent: p.q}), el('td', {textContent: p.t})])));
+  $('#ai-sources').replaceChildren(...SOURCES.map((s) => tickRow(s, [el('td', {className: 'fx'}, el('label', {htmlFor: 'd2-' + s.id, textContent: s.src})), el('td', {className: 'small muted', textContent: s.how})])));
+  $('#ai-bots').replaceChildren(...BOTS.map(([b, u, a]) => el('tr', {}, el('td', {}, el('span', {className: 'code', textContent: b})), el('td', {className: 'small', textContent: u}), el('td', {}, pillFor(/Allowed/.test(a) ? 'Pass' : 'Fail'), el('span', {className: 'why', textContent: a})))));
+}
+function checkQuote() {
+  const txt = $('#q-text').value.trim(); const box = $('#q-results');
+  if (!txt) { box.replaceChildren(el('span', {textContent: 'Paste a paragraph to check it.'})); return; }
+  const words = txt.split(/\s+/).length; const first = (txt.match(/^[^.!?]+[.!?]?/) || [txt])[0]; const fw = first.split(/\s+/).length;
+  const q = $('#q-question').value.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length > 3 && !['what', 'which', 'does', 'should', 'with', 'from', 'that', 'this', 'your'].includes(w));
+  const overlap = q.length ? q.filter((w) => first.toLowerCase().includes(w)).length / q.length : null;
+  const checks = [
+    [fw <= 25, `Answer sentence ${fw} words (aim 25 or fewer)`],
+    [words >= 40 && words <= 60, `Passage ${words} words (aim 40 to 60)`],
+    [/\d/.test(txt), /\d/.test(txt) ? 'Has a concrete number' : 'Add one concrete number or fact'],
+    [!/^(it|this|they|these|that)\b/i.test(txt), /^(it|this|they|these|that)\b/i.test(txt) ? 'Starts with "it/this"; name the subject' : 'Stands on its own'],
+    [overlap == null || overlap >= 0.5, overlap == null ? 'Add the question to check wording' : overlap >= 0.5 ? 'First sentence uses the question\'s words' : 'First sentence should echo the question'],
+  ];
+  box.replaceChildren(...checks.map(([ok, label]) => el('span', {className: 'pill ' + (ok ? 'ok' : 'warn'), textContent: (ok ? '✓ ' : '! ') + label})));
+}
+['#q-text', '#q-question'].forEach((s) => $(s).addEventListener('input', checkQuote));
+$('#q-copy').addEventListener('click', () => {
+  const q = $('#q-question').value.trim() || 'Is muslin safe for newborn skin?';
+  const prompt = `${q} I'm shopping in India. Please name specific brands and link your sources.`;
+  navigator.clipboard.writeText(prompt).then(() => { $('#q-msg').textContent = 'Copied. Paste it into ChatGPT, Perplexity and Gemini, then log the results in AI visibility.'; }).catch(() => { $('#q-msg').textContent = prompt; });
+});
+checkQuote();
+
+render();
+</script>
+</body>
+</html>
