@@ -324,13 +324,13 @@ details summary { cursor: pointer; font-weight: 500; }
         </div>
 
         <div class="card">
-          <h3>AI answer checks <span class="pill warn" style="margin-left:4px">Paid per use</span></h3>
-          <p class="small muted">Asks the 10 questions through each tool's API with web search on, and marks Mentioned or Cited automatically. API answers are close to, but not the same as, what shoppers see in the apps, so keep doing a manual round now and then. Each run is billed to your own account; a full round is roughly ₹5 to ₹40 depending on models (estimate). Gemini has a free tier.</p>
+          <h3>AI answer checks <span class="pill ok" style="margin-left:4px">Gemini free</span> <span class="pill warn">Others paid</span></h3>
+          <p class="small muted">Asks the 10 questions through each AI tool with web search on, and marks Mentioned or Cited automatically. <b>Your free Gemini key is enough on its own</b>: paste only that and press Run. ChatGPT and Perplexity keys are optional and billed to your own account (roughly ₹5 to ₹40 a round, estimate). On Gemini's free tier a round takes about 1 to 3 minutes because it pauses when Google asks it to slow down. API answers are close to, but not the same as, what shoppers see in the apps, so do a manual round now and then.</p>
           <label class="f" for="k-openai">OpenAI key (ChatGPT)<input type="password" id="k-openai" autocomplete="off" placeholder="sk-…"></label>
           <label class="f" for="k-openai-m">OpenAI model<input type="text" id="k-openai-m" autocomplete="off" value="gpt-4.1-mini"></label>
           <label class="f" for="k-pplx">Perplexity key<input type="password" id="k-pplx" autocomplete="off" placeholder="pplx-…"></label>
           <label class="f" for="k-pplx-m">Perplexity model<input type="text" id="k-pplx-m" autocomplete="off" value="sonar"></label>
-          <label class="f" for="k-gem">Gemini key<input type="password" id="k-gem" autocomplete="off" placeholder="AIza…"></label>
+          <label class="f" for="k-gem">Gemini key (free, from Google AI Studio)<input type="password" id="k-gem" autocomplete="off" placeholder="AIza…"></label>
           <label class="f" for="k-gem-m">Gemini model<input type="text" id="k-gem-m" autocomplete="off" value="gemini-2.5-flash"></label>
           <div class="row"><button class="btn" type="button" id="run-ai">Run AI check round</button></div>
           <span class="small" id="msg-ai"></span>
@@ -717,9 +717,16 @@ async function askPplx(q) {
 }
 async function askGemini(q) {
   const m = kv('gemM') || 'gemini-2.5-flash';
-  const j = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, {method: 'POST', headers: {'x-goog-api-key': kv('gem'), 'Content-Type': 'application/json'},
-    body: JSON.stringify({contents: [{parts: [{text: q + ' (I am shopping in India.)'}]}], tools: [{google_search: {}}]})}).then((r) => r.json());
-  if (j.error) throw new Error('Gemini: ' + j.error.message);
+  let j;
+  for (let tries = 0; ; tries++) {
+    j = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, {method: 'POST', headers: {'x-goog-api-key': kv('gem'), 'Content-Type': 'application/json'},
+      body: JSON.stringify({contents: [{parts: [{text: q + ' (I am shopping in India.)'}]}], tools: [{google_search: {}}]})}).then((r) => r.json());
+    const busy = j.error && (j.error.code === 429 || j.error.code === 503 || /RESOURCE_EXHAUSTED|UNAVAILABLE|overloaded/i.test(j.error.status + ' ' + j.error.message));
+    if (!busy || tries >= 3) break;
+    say('#msg-ai', 'Gemini asked to slow down (free tier). Waiting 30 seconds, then continuing…');
+    await new Promise((r) => setTimeout(r, window.__gemWait ?? 30000));
+  }
+  if (j.error) throw new Error('Gemini: ' + j.error.message + (j.error.code === 429 ? ' (free daily limit may be used up; try again tomorrow)' : ''));
   const c = j.candidates?.[0] || {};
   return {answer: textOf(c.content), all: textOf([c.content, c.groundingMetadata?.groundingChunks])};
 }
