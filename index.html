@@ -306,9 +306,9 @@ details summary { cursor: pointer; font-weight: 500; }
       <div class="grid2">
         <div class="card">
           <h3>Google sign-in: Search Console + GA4 <span class="pill ok" style="margin-left:4px">Free</span></h3>
-          <p class="small muted">Reads clicks, impressions, CTR, positions and GA4 visitors. Read-only. Works only when this page is hosted on a website (not opened as a file), because Google sign-in needs a web address.</p>
-          <label class="f" for="k-client">OAuth client ID<input type="text" id="k-client" autocomplete="off" placeholder="1234-abc.apps.googleusercontent.com"></label>
-          <label class="f" for="k-site">Search Console property<input type="text" id="k-site" autocomplete="off" placeholder="sc-domain:nivaranest.com"></label>
+          <p class="small muted">Reads clicks, impressions, CTR, positions and GA4 visitors. Read-only. The sign-in ID is filled in and works only on https://nivaranest.github.io, signed in as the owner's Google account. Add your GA4 property ID, then press the button.</p>
+          <label class="f" for="k-client">OAuth client ID<input type="text" id="k-client" autocomplete="off" value="570358788073-qsqnhnam6goldee50rrpm0bq6kn49n7e.apps.googleusercontent.com"></label>
+          <label class="f" for="k-site">Search Console property<input type="text" id="k-site" autocomplete="off" value="sc-domain:nivaranest.com"></label>
           <label class="f" for="k-ga4">GA4 property ID (numbers, not G-…)<input type="text" id="k-ga4" autocomplete="off" placeholder="123456789"></label>
           <div class="row"><button class="btn" type="button" id="run-google">Sign in and fetch last 28 days</button></div>
           <span class="small" id="msg-google"></span>
