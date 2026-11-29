@@ -45,6 +45,7 @@ section { display: grid; gap: 16px; scroll-margin-top: 16px; }
 .meta-row b { color: var(--ink); font-weight: 500; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+[hidden] { display: none !important; }
 .big { font-family: var(--f-display); font-size: 36px; line-height: 1.05; font-variant-numeric: tabular-nums; }
 .big small { font-family: var(--f-body); font-size: 15px; color: var(--muted); }
 .bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; display: flex; }
@@ -154,6 +155,11 @@ details summary { cursor: pointer; font-weight: 500; }
       <div class="card" style="padding:0" id="ga4-card" hidden>
         <div style="padding:16px 16px 0"><h3>GA4 visits by channel, last 28 days</h3></div>
         <div class="tbl" style="border:0"><table><thead><tr><th>Channel</th><th class="num">Sessions</th><th class="num">Users</th><th class="num">Revenue</th></tr></thead><tbody id="ga4-rows"></tbody></table></div>
+      </div>
+      <div class="card" style="padding:0" id="dfs-card" hidden>
+        <div style="padding:16px 16px 0"><h3>Keywords you rank for in Google India <span class="pill none">DataForSEO</span></h3><p class="small muted" id="dfs-kw-sub"></p></div>
+        <div class="tbl" style="border:0"><table><thead><tr><th>Keyword</th><th class="num">Position</th><th class="num">Monthly searches</th><th>Page</th></tr></thead><tbody id="dfs-kw"></tbody></table></div>
+        <div style="padding:16px"><h3>Sites competing for the same searches</h3><div id="dfs-comp" class="legend"></div><p class="small muted" id="dfs-links-sum"></p></div>
       </div>
     </section>
 
@@ -337,13 +343,26 @@ details summary { cursor: pointer; font-weight: 500; }
         </div>
 
         <div class="card">
+          <h3>DataForSEO <span class="pill warn" style="margin-left:4px">Paid per use</span></h3>
+          <p class="small muted">Fills what Google's free tools can't: every keyword you rank for in Google India with search volumes, competing sites, and whether Google's AI Overviews name or link you. Uses your DataForSEO credit. Each paid button shows its cost (estimates) and needs a second click before spending. Find your API login and API password at app.dataforseo.com → API Access (the API password is not your account password).</p>
+          <label class="f" for="k-dfsl">API login (email)<input type="text" id="k-dfsl" autocomplete="off" placeholder="you@example.com"></label>
+          <label class="f" for="k-dfsp">API password<input type="password" id="k-dfsp" autocomplete="off" placeholder="from API Access"></label>
+          <div class="row" style="flex-wrap:wrap">
+            <button class="btn ghost" type="button" id="dfs-bal">Check balance (free)</button>
+            <button class="btn" type="button" id="dfs-rank" data-cost="about $0.05">Rankings + competitors</button>
+            <button class="btn" type="button" id="dfs-aio" data-cost="about $0.03">AI Overview check (10 questions)</button>
+            <button class="btn" type="button" id="dfs-links" data-cost="about $0.02; needs DataForSEO's Backlinks plan">Backlinks summary</button>
+          </div>
+          <span class="small" id="msg-dfs"></span>
+        </div>
+
+        <div class="card">
           <h3>Not connectable from this page</h3>
           <ul class="small" style="margin:0;padding-left:1.1em;display:grid;gap:6px">
-            <li><b>Google AI Overviews and Copilot:</b> no public API. Check by hand in the table.</li>
+            <li><b>Copilot:</b> no public API. Check by hand in the table, or see Bing Webmaster Tools → AI Performance. <b>Google AI Overviews</b> can be checked through DataForSEO.</li>
             <li><b>Rich Results Test:</b> no public API. Use the link in Setup.</li>
             <li><b>Bing Webmaster Tools:</b> its API blocks browser pages. Check it on bing.com/webmasters.</li>
             <li><b>Meta Pixel and Ads data:</b> needs a Meta business token, which should not sit in a browser page. Use Events Manager.</li>
-            <li><b>Automatic backlink and competitor data</b> (DataForSEO, Ahrefs or Semrush APIs) is paid and its keys shouldn't sit in a browser page. Ask Claude to set one up on a server if you decide to pay for it. Until then, load the free exports in the Backlinks section.</li>
           </ul>
         </div>
       </div>
@@ -473,6 +492,7 @@ function render() {
   renderCWV();
   renderConn();
   renderLinks();
+  renderDFS();
   renderContent();
   $('#n-content').textContent = `${PLAN.filter((p) => S.done2[p.id]).length}/${PLAN.length}`;
   const ga = S.ga4; $('#ga4-card').hidden = !ga;
@@ -609,7 +629,7 @@ document.querySelectorAll('main section').forEach((s) => obs.observe(s));
 window.addEventListener('resize', () => drawTrend());
 // ---------- Connections (keys live only in this browser's storage, separate from progress) ----------
 const KKEY = 'nivaranest-keys-v1';
-const KFIELDS = {client: 'k-client', site: 'k-site', ga4: 'k-ga4', psi: 'k-psi', psiUrl: 'k-psi-url', openai: 'k-openai', openaiM: 'k-openai-m', pplx: 'k-pplx', pplxM: 'k-pplx-m', gem: 'k-gem', gemM: 'k-gem-m'};
+const KFIELDS = {client: 'k-client', site: 'k-site', ga4: 'k-ga4', psi: 'k-psi', psiUrl: 'k-psi-url', openai: 'k-openai', openaiM: 'k-openai-m', pplx: 'k-pplx', pplxM: 'k-pplx-m', gem: 'k-gem', gemM: 'k-gem-m', dfsl: 'k-dfsl', dfsp: 'k-dfsp'};
 let K = {};
 try { K = JSON.parse(localStorage.getItem(KKEY) || '{}'); } catch (e) {}
 if (K.site === 'sc-domain:nivaranest.com') delete K.site;
@@ -627,7 +647,7 @@ $('#forget').addEventListener('click', () => {
 
 function renderConn() {
   $('#tag-rows').replaceChildren(...DATA.tags.map((t) => el('tr', {}, el('td', {textContent: t.tag}), el('td', {}, t.id ? el('span', {className: 'code', textContent: t.id}) : el('span', {className: 'pill none', textContent: 'None found'})), el('td', {className: 'small', textContent: t.note}))));
-  const n = [kv('client') && kv('site'), kv('psi'), kv('openai'), kv('pplx'), kv('gem')].filter(Boolean).length;
+  const n = [kv('client') && kv('site'), kv('psi'), kv('openai'), kv('pplx'), kv('gem'), kv('dfsl') && kv('dfsp')].filter(Boolean).length;
   $('#n-conn').textContent = n ? String(n) : '';
 }
 
@@ -752,6 +772,77 @@ $('#run-ai').addEventListener('click', async () => {
 });
 
 // ---------- Backlinks (CSV import from Search Console, Ahrefs Webmaster Tools or Bing) ----------
+// DataForSEO (paid per use; login + API password stay in this browser)
+const DFS = 'https://api.dataforseo.com/v3/';
+async function dfs(path, body) {
+  if (!kv('dfsl') || !kv('dfsp')) throw new Error('Add your DataForSEO API login and API password first.');
+  const r = await fetch(DFS + path, {method: body ? 'POST' : 'GET', headers: {Authorization: 'Basic ' + btoa(kv('dfsl') + ':' + kv('dfsp')), 'Content-Type': 'application/json'}, body: body ? JSON.stringify(body) : undefined});
+  const j = await r.json();
+  if (j.status_code !== 20000) throw new Error('DataForSEO: ' + j.status_message);
+  const t = (j.tasks || [])[0] || {};
+  if (t.status_code && t.status_code !== 20000) throw new Error('DataForSEO: ' + t.status_message);
+  return t.result || [];
+}
+const armed = {};
+function twoStep(id, run) {
+  const b = $(id), label = b.textContent;
+  b.addEventListener('click', async () => {
+    if (b.dataset.cost && !armed[id]) { armed[id] = setTimeout(() => { armed[id] = 0; b.textContent = label; }, 8000); b.textContent = `Click again to spend ${b.dataset.cost}`; return; }
+    clearTimeout(armed[id]); armed[id] = 0; b.textContent = label; b.disabled = true;
+    try { await run(); } catch (e) { say('#msg-dfs', String(e.message || e), true); }
+    b.disabled = false;
+  });
+}
+const LOC = {location_code: 2356, language_code: 'en'};
+twoStep('#dfs-bal', async () => {
+  say('#msg-dfs', 'Checking…'); const u = (await dfs('appendix/user_data'))[0] || {};
+  say('#msg-dfs', `Balance: $${(+(u.money?.balance ?? 0)).toFixed(2)}.`);
+});
+twoStep('#dfs-rank', async () => {
+  say('#msg-dfs', 'Fetching keywords you rank for…');
+  const kw = ((await dfs('dataforseo_labs/google/ranked_keywords/live', [{target: 'nivaranest.com', ...LOC, limit: 200, order_by: ['keyword_data.keyword_info.search_volume,desc']}]))[0] || {});
+  const rows = (kw.items || []).map((x) => ({k: x.keyword_data?.keyword, v: x.keyword_data?.keyword_info?.search_volume ?? null, p: x.ranked_serp_element?.serp_item?.rank_group ?? null, u: x.ranked_serp_element?.serp_item?.relative_url || x.ranked_serp_element?.serp_item?.url || ''})).filter((r) => r.k);
+  say('#msg-dfs', 'Fetching competing sites…');
+  const cp = ((await dfs('dataforseo_labs/google/competitors_domain/live', [{target: 'nivaranest.com', ...LOC, limit: 12}]))[0] || {});
+  const comps = (cp.items || []).map((x) => ({d: x.domain, n: x.intersections ?? null, p: x.avg_position ?? null})).filter((c) => c.d && !/nivaranest\.com$/.test(c.d));
+  S.dfs = Object.assign(S.dfs || {}, {loaded: today(), total: kw.total_count ?? rows.length, rows, comps});
+  save(); say('#msg-dfs', `Loaded ${rows.length} keywords and ${comps.length} competing sites. See Rankings.`);
+});
+twoStep('#dfs-aio', async () => {
+  let n = 0, shown = 0, named = 0, linked = 0;
+  for (const p of DATA.prompts) {
+    say('#msg-dfs', `Searching Google India: ${++n} of ${DATA.prompts.length}…`);
+    const res = (await dfs('serp/google/organic/live/advanced', [{keyword: p.prompt, ...LOC, device: 'mobile', load_async_ai_overview: true}]))[0] || {};
+    const items = res.items || [];
+    const ov = items.find((x) => x.type === 'ai_overview');
+    const org = items.find((x) => x.type === 'organic' && /nivaranest\.com$/.test(x.domain || ''));
+    S.dfsSerp = Object.assign(S.dfsSerp || {}, {[p.id]: {d: today(), aio: !!ov, rank: org ? org.rank_group : null}});
+    if (ov) {
+      shown++; const t = textOf(ov); const v = hasSite(t) ? 'Cited' : hasBrand(t) ? 'Mentioned' : 'Absent';
+      if (v === 'Cited') linked++; if (v !== 'Absent') named++;
+      S.ai.push({p: p.id, e: 'AI Overviews', v, d: today(), t: Date.now(), src: 'dataforseo'});
+    }
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  }
+  save(); say('#msg-dfs', `Done. Google showed an AI Overview for ${shown} of ${DATA.prompts.length} questions; ${named} named you, ${linked} linked you. Saved to the AI table.`);
+});
+twoStep('#dfs-links', async () => {
+  say('#msg-dfs', 'Fetching backlink summary…');
+  let s;
+  try { s = (await dfs('backlinks/summary/live', [{target: 'nivaranest.com', include_subdomains: true}]))[0] || {}; }
+  catch (e) { throw new Error(/access|subscri|denied|40204|plan/i.test(e.message) ? 'Backlinks needs DataForSEO\'s separate Backlinks plan (monthly). Use the free Search Console Links export in the Backlinks section instead.' : e.message); }
+  S.dfs = Object.assign(S.dfs || {}, {links: {d: today(), bl: s.backlinks ?? 0, rd: s.referring_domains ?? 0, rank: s.rank ?? null}});
+  save(); say('#msg-dfs', `${fmt(s.referring_domains ?? 0)} linking sites, ${fmt(s.backlinks ?? 0)} backlinks.`);
+});
+function renderDFS() {
+  const D = S.dfs; $('#dfs-card').hidden = !D;
+  if (!D) return;
+  const rows = D.rows || [];
+  $('#dfs-kw-sub').textContent = rows.length ? `${fmt(D.total || rows.length)} keywords found, ${rows.filter((r) => r.p && r.p <= 10).length} on page 1. Biggest by searches first. Loaded ${D.loaded}.` : 'Run Rankings + competitors under Connections.';
+  $('#dfs-kw').replaceChildren(...rows.slice(0, 50).map((r) => el('tr', {}, el('td', {textContent: r.k}), el('td', {className: 'num', textContent: r.p ?? '–'}), el('td', {className: 'num', textContent: r.v == null ? '–' : fmt(r.v)}), el('td', {className: 'small muted', textContent: r.u}))));
+  $('#dfs-comp').replaceChildren(...(D.comps || []).map((c) => el('span', {className: 'pill none', title: c.n ? `${c.n} shared keywords` : '', textContent: c.d + (c.n ? ` · ${c.n}` : '')})));
+  $('#dfs-links-sum').textContent = D.links ? `Backlinks (DataForSEO, ${D.links.d}): ${fmt(D.links.rd)} linking sites, ${fmt(D.links.bl)} links.` : '';
+}
 $('#bl-file').addEventListener('change', async (ev) => {
   const file = ev.target.files[0]; if (!file) return;
   let text = await file.text();
